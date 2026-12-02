@@ -205,8 +205,8 @@ int main(void) {
 
   /*
    * The IDs are a max 3 digits so I'll just create a buffer with a length of
-   * 1000 and then just use the value as the index as to count the three most
-   * used values
+   * 1000 and then just use the value as the index as to count number of times
+   * the ID values are used
    * */
   int bucket[BUCKET_SIZE] = {0};
 
@@ -227,7 +227,7 @@ int main(void) {
     mh_push(&mh, (HeapNode){.priority = bucket[i], .value = i});
   }
 
-  mh_print(&mh); // Prints top 5 of the heap
+  mh_print(&mh); // Prints top 15 of the heap
 
   HeapNode first = mh_pop(&mh);
   HeapNode second = mh_pop(&mh);
