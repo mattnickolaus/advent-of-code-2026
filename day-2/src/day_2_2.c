@@ -104,6 +104,7 @@ bool convertInputToArray(char *buffer, IntDA *inputValues) {
 }
 
 #define INPUT_FILE_PATH "./day_2_1_input.txt"
+// #define INPUT_FILE_PATH "./day_2_2_sample_input.txt"
 
 #define OPTIONS_LEN 6 // roygbv -> len of 6
 
@@ -131,23 +132,49 @@ int main(void) {
   //
   // (r_count - 1) * 6 + 5 + (o_count - 1) * 6 + 5 + ...
 
+  da_for_each(&inputValues, value) { bucket[*value] += 1; }
+  // roygbv
+
+  // rvvvbg
+  // 656655
+  //
+  // Best example since the data set is missing a 'b'
+  //
+  // groovyyoyo
+  // rvgyyyoooo
+  // 6545665666 = 36 + 15 + 4 = 55
+
   long total_distance = 0;
-  for (size_t i = 0; (i + 1) < inputValues.count; i++) {
-    int start = inputValues.items[i];
-    int end = inputValues.items[i + 1];
 
-    int d = 0;
-    if (start >= end) { // case where we wrap around
-      d = (end - start) + OPTIONS_LEN;
-    } else {
-      d = end - start;
-    }
-
-    total_distance += d;
+  // TODO: PLEASE COME BACK AND FIX THIS!!!!
+  // R
+  if (bucket[RED]) {
+    total_distance += (bucket[RED] - 1) * 6;
+  }
+  if (bucket[VIOLET]) {
+    total_distance += 5;
+    total_distance += (bucket[VIOLET] - 1) * 6;
+  }
+  if (bucket[BLUE]) {
+    total_distance += 5;
+    total_distance += (bucket[BLUE] - 1) * 6;
+  }
+  if (bucket[GREEN]) {
+    total_distance += (GREEN - VIOLET) + 6; // 4
+    total_distance += (bucket[GREEN] - 1) * 6;
+  }
+  if (bucket[YELLOW]) {
+    total_distance += 5;
+    total_distance += (bucket[YELLOW] - 1) * 6;
+  }
+  if (bucket[ORANGE]) {
+    total_distance += 5;
+    total_distance += (bucket[ORANGE] - 1) * 6;
   }
 
-  printf("Starting at a red waypoint, what distance would the program cause "
-         "the robot to travel?\n");
+  printf("Use the Elves' trick to rearrange the instructions in the program. "
+         "Starting at a red waypoint, what distance would the rearranged "
+         "program cause the robot to travel?\n");
   printf("\tInput:%s\n", buffer);
   printf("\tTotal Distance:%ld\n", total_distance);
 }
