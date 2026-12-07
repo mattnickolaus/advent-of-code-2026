@@ -18,20 +18,6 @@ typedef struct {
 void stripNewline(char *buffer) { buffer[strcspn(buffer, "\n")] = '\0'; }
 void stripCarriageReturn(char *buffer) { buffer[strcspn(buffer, "\r")] = '\0'; }
 
-bool parseIntFromString(char *v, int *i) {
-  char *endptr;
-  long value = strtol(v, &endptr, 10);
-  if (v == endptr && *endptr != '\0' && (value < INT_MIN || value > INT_MAX)) {
-    printf("parseIntFromString: Error no valid int found - attempted to "
-           "read:'%s'\n",
-           v);
-    return false;
-  }
-  *i = (int)value;
-
-  return true;
-}
-
 #define BUFFER_SIZE_LIMIT 2048
 
 bool readFileIntoString(char *filePath, char *buffer) {
