@@ -123,8 +123,15 @@ int main(void) {
   }
 
   da_for_each(&inputValues, barcode) {
-    for (size_t i = 0; i < barcode->count; i++) {
-      // int c = barcode->items[i];
+    for (size_t window = 0; window < barcode->count; window++) {
+
+      IntDA pattern = {0};
+      for (size_t i = 0; i + window < barcode->count; i++) {
+
+        for (size_t j = i; i <= (i + window); j++) {
+          da_append(&pattern, barcode->items[j]);
+        }
+      }
     }
 
     da_for_each(barcode, n) { printf("%d", *n); }
