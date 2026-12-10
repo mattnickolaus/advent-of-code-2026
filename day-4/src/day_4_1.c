@@ -122,20 +122,97 @@ int main(void) {
     return 1;
   }
 
+  /*
+   * window_len = 3
+   *
+   *  i = 0
+   * [0 : (3-1)]
+   *  [ ][ ][ ][
+   *  0123456789
+      rgbrgbrgbr
+
+
+      ?rv
+      o??v???y
+      ??bg?v??
+      ??b?????
+      ???
+   *
+   * */
+  //
+
+  // __asm__("int3");
+  int total_instructions = 0;
   da_for_each(&inputValues, barcode) {
-    for (size_t window = 0; window < barcode->count; window++) {
+    bool min_window_found = false;
 
-      IntDA pattern = {0};
-      for (size_t i = 0; i + window < barcode->count; i++) {
+    int instruction_count = -1;
 
-        for (size_t j = i; i <= (i + window); j++) {
-          da_append(&pattern, barcode->items[j]);
+    for (size_t win_len = 1; win_len < barcode->count; win_len++) {
+
+      // !!!! TO FIX:
+      // I need to store the ALL of the previous patterns not just the one
+      // before and check ALL of them against the current
+      IntDA prev_pattern = {0};
+      IntDA curr_pattern = {0};
+      for (size_t i = 0; i < barcode->count; i += win_len) {
+
+        // adds all the individual elements to the pattern
+        size_t end = (i + (win_len - 1)) < barcode->count ? (i + (win_len - 1))
+                                                          : barcode->count;
+        for (size_t j = i; j <= end; j++) {
+          da_append(&curr_pattern, barcode->items[j]);
         }
+
+        if (prev_pattern.count == 0) {
+          prev_pattern = (IntDA){0};
+          da_append_many(&prev_pattern, curr_pattern.items, curr_pattern.count);
+
+          curr_pattern = (IntDA){0};
+          continue;
+        }
+
+        bool breakOutOfCurrentWindow = false;
+        for (size_t k = 0; k < curr_pattern.count; k++) {
+          if (curr_pattern.items[k] != prev_pattern.items[k] &&
+              (curr_pattern.items[k] != UNKNOWN &&
+               prev_pattern.items[k] != UNKNOWN)) {
+            breakOutOfCurrentWindow = true;
+            break;
+          }
+
+          // We successfully reached the end of the barcode at this window len
+          if ((i + k) == (barcode->count - 1)) {
+            min_window_found = true;
+          }
+        }
+
+        if (breakOutOfCurrentWindow || min_window_found) {
+          break;
+        }
+        prev_pattern = (IntDA){0};
+        da_append_many(&prev_pattern, curr_pattern.items, curr_pattern.count);
+
+        curr_pattern = (IntDA){0};
+      }
+
+      if (min_window_found) {
+        instruction_count = win_len;
+        break;
       }
     }
 
     da_for_each(barcode, n) { printf("%d", *n); }
     printf("\n");
+
+    if (instruction_count == -1) {
+      printf("\tError Instruction count not found\n");
+      return 1;
+    }
+
+    printf("\tinstruction_count: %d\n", instruction_count);
+
+    total_instructions += instruction_count;
   }
 
   // Input: 3941 lines of max of 8 chars
