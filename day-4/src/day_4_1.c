@@ -212,8 +212,8 @@ int shortestInstructionLength(IntDA barcode) {
   size_t i = 1;
 
   while (i < n) {
-    if (barcode.items[i] == barcode.items[length] &&
-        (barcode.items[i] != UNKNOWN && barcode.items[length] != UNKNOWN)) {
+    if (barcode.items[i] == barcode.items[length] ||
+        barcode.items[i] == UNKNOWN || barcode.items[length] == UNKNOWN) {
       length++;
       lps[i] = length;
       i++;
@@ -266,6 +266,7 @@ int main(void) {
       len = 5
       i = 5
 
+      o?yv?o?y
       [   ][   ]
       o??v???y
       20060003
@@ -282,7 +283,7 @@ int main(void) {
    * */
   //
 
-  // __asm__("int3");
+  __asm__("int3");
   int total_instructions = 0;
   da_for_each(&inputValues, barcode) {
 
