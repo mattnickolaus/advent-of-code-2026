@@ -110,97 +110,7 @@ bool readFileIntoArray(char *filePath, TwoDIntArray *inputValues) {
   return true;
 }
 
-int badSolution(IntDA barcode) {
-
-  bool min_window_found = false;
-
-  int instruction_count = -1;
-
-  for (size_t win_len = 1; win_len < barcode.count; win_len++) {
-    if (0 && win_len == 8) {
-      __asm__("int3");
-    }
-
-    TwoDIntArray prev_patterns = {0};
-
-    for (size_t i = 0; i < barcode.count; i += win_len) {
-
-      size_t end = (i + (win_len - 1)) < (barcode.count - 1)
-                       ? (i + (win_len - 1))
-                       : (barcode.count - 1);
-
-      IntDA curr_pattern = {0};
-      // adds all the individual elements to the pattern
-      for (size_t j = i; j <= end; j++) {
-        da_append(&curr_pattern, barcode.items[j]);
-      }
-
-      if (prev_patterns.count == 0) {
-
-        da_append(&prev_patterns, curr_pattern);
-        continue;
-      }
-
-      bool breakOutOfCurrentWindow = false;
-
-      for (size_t pi = 0; pi < prev_patterns.count; pi++) {
-        IntDA p = prev_patterns.items[pi];
-
-        size_t k = 0;
-        for (; k < curr_pattern.count; k++) {
-          if (curr_pattern.items[k] != p.items[k] &&
-              (curr_pattern.items[k] != UNKNOWN && p.items[k] != UNKNOWN)) {
-            breakOutOfCurrentWindow = true;
-            break;
-          }
-        }
-
-        if (breakOutOfCurrentWindow) {
-          break;
-        }
-
-        // We successfully reached the end of the barcode at this window len
-        if ((pi == (prev_patterns.count - 1)) && (i + k) == barcode.count) {
-          min_window_found = true;
-
-          printf("\n!Min-window found:%zu\n", win_len);
-
-          printf("i:%zu\n", i);
-          printf("k:%zu\n", k);
-
-          printf("breakOutOfCurrentWindow:%s\n",
-                 breakOutOfCurrentWindow ? "true" : "false");
-
-          printf("Current :[");
-          da_for_each(&curr_pattern, n) { printf("%d", *n); }
-          printf("]\n");
-
-          printf("Previous:\n");
-          da_for_each(&prev_patterns, p) {
-            printf("[");
-            da_for_each(p, n) { printf("%d", *n); }
-            printf("]\n");
-          }
-        }
-      }
-
-      if (breakOutOfCurrentWindow || min_window_found) {
-        break;
-      }
-
-      da_append(&prev_patterns, curr_pattern);
-    }
-
-    if (min_window_found) {
-      instruction_count = win_len;
-      break;
-    }
-  }
-
-  return instruction_count;
-}
-
-int shortestInstructionLength(IntDA barcode) {
+int KMPshortestInstructionLength(IntDA barcode) {
   size_t n = barcode.count;
   if (n == 0)
     return 0;
@@ -239,8 +149,39 @@ int shortestInstructionLength(IntDA barcode) {
   return pattern_len;
 }
 
-// #define INPUT_FILE_PATH "./day_4_1_input.txt"
-#define INPUT_FILE_PATH "./day_4_1_sample_input.txt"
+int shortestInstructionLength(IntDA barcode) {
+  size_t n = barcode.count;
+
+  for (size_t p = 1; p <= n; ++p) {
+    int works = 1;
+
+    for (size_t r = 0; r < p && works; ++r) {
+      int known = 0;
+
+      for (size_t i = r; i < n; i += p) {
+        int c = barcode.items[i];
+
+        if (c == UNKNOWN)
+          continue;
+
+        if (known && c != known) {
+          works = 0;
+          break;
+        }
+
+        known = c;
+      }
+    }
+
+    if (works)
+      return (int)p;
+  }
+
+  return (int)n;
+}
+
+#define INPUT_FILE_PATH "./day_4_1_input.txt"
+// #define INPUT_FILE_PATH "./day_4_1_sample_input.txt"
 
 int main(void) {
   TwoDIntArray inputValues = {0};
@@ -251,48 +192,17 @@ int main(void) {
     return 1;
   }
 
-  /*
-   * window_len = 3
-   *
-   *  i = 0
-   * [0 : (3-1)]
-   *  [ ][ ][ ][
-   *  0123456789
-      rgbrgbrgbr
-
-
-      ?rv
-
-      len = 5
-      i = 5
-
-      o?yv?o?y
-      [   ][   ]
-      o??v???y
-      20060003
-
-      01234567
-
-      ??bg?v??
-      ??b?????
-      ???
-   *
-   *
-      y???oogr
-   *
-   * */
-  //
-
-  __asm__("int3");
   int total_instructions = 0;
   da_for_each(&inputValues, barcode) {
 
     int instruction_count = shortestInstructionLength(*barcode);
 
+    /*
     da_for_each(barcode, n) { printf("%d", *n); }
     printf("\n");
 
     printf("\tinstruction_count: %d\n", instruction_count);
+    */
 
     total_instructions += instruction_count;
   }

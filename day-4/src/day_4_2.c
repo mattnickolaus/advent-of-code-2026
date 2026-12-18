@@ -15,31 +15,59 @@ typedef struct {
   size_t count;
 } IntDA;
 
-typedef struct {
-  bool *items;
-  size_t capacity;
-  size_t count;
-} BoolDA;
+enum hashedROYGBV { UNKNOWN, RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET };
 
-typedef struct {
-  BoolDA *items;
-  size_t capacity;
-  size_t count;
-} TwoDBoolArray;
+int hashROYGBVInput(char c) {
+  int hashed = -1;
+  switch (c) {
+  case '?':
+    hashed = UNKNOWN;
+    break;
+  case 'r':
+    hashed = RED;
+    break;
+  case 'o':
+    hashed = ORANGE;
+    break;
+  case 'y':
+    hashed = YELLOW;
+    break;
+  case 'g':
+    hashed = GREEN;
+    break;
+  case 'b':
+    hashed = BLUE;
+    break;
+  case 'v':
+    hashed = VIOLET;
+    break;
+  default:
+    printf("Invalid character - not roygbv");
+    hashed = -1;
+    break;
+  }
+
+  return hashed;
+}
 
 void stripNewline(char *buffer) { buffer[strcspn(buffer, "\n")] = '\0'; }
 void stripCarriageReturn(char *buffer) { buffer[strcspn(buffer, "\r")] = '\0'; }
 
-bool parseBoolArrayFromString(char *v, BoolDA *ba) {
+bool parseIntArrayFromString(char *v, IntDA *ia) {
   int len = strlen(v);
   if (len == 0) {
-    printf("String passed to parseBoolArrayFromString is empty: '%s'", v);
+    printf("String passed to parseIntArrayFromString is empty: '%s'", v);
     return false;
   }
 
   for (int i = 0; i < len; i++) {
     char c = v[i];
-    da_append(ba, c == '#');
+
+    int hashed = hashROYGBVInput(c);
+    if (hashed == -1) {
+      return false;
+    }
+    da_append(ia, hashed);
   }
 
   return true;
@@ -47,7 +75,7 @@ bool parseBoolArrayFromString(char *v, BoolDA *ba) {
 
 #define BUFFER_SIZE_LIMIT 1024
 
-bool readFileIntoArray(char *filePath, TwoDBoolArray *inputValues) {
+bool readFileIntoArray(char *filePath, IntDA *inputValues) {
 
   FILE *file = fopen(filePath, "r");
   if (file == NULL) {
@@ -63,24 +91,52 @@ bool readFileIntoArray(char *filePath, TwoDBoolArray *inputValues) {
 
     char *str_val = buffer;
 
-    BoolDA ba = {0};
-    bool suc = parseBoolArrayFromString(str_val, &ba);
+    bool suc = parseIntArrayFromString(str_val, inputValues);
     if (!suc) {
       return false;
     }
-
-    da_append(inputValues, ba);
   }
   fclose(file);
 
   return true;
 }
 
-#define INPUT_FILE_PATH "./day_3_1_input.txt"
-// #define INPUT_FILE_PATH "./day_3_1_sample_input.txt"
+int shortestInstructionLength(IntDA barcode) {
+  size_t n = barcode.count;
+
+  for (size_t p = 1; p <= n; ++p) {
+    int works = 1;
+
+    for (size_t r = 0; r < p && works; ++r) {
+      int known = 0;
+
+      for (size_t i = r; i < n; i += p) {
+        int c = barcode.items[i];
+
+        if (c == UNKNOWN)
+          continue;
+
+        if (known && c != known) {
+          works = 0;
+          break;
+        }
+
+        known = c;
+      }
+    }
+
+    if (works)
+      return (int)p;
+  }
+
+  return (int)n;
+}
+
+#define INPUT_FILE_PATH "./day_4_1_input.txt"
+// #define INPUT_FILE_PATH "./day_4_2_sample_input.txt"
 
 int main(void) {
-  TwoDBoolArray inputValues = {0};
+  IntDA inputValues = {0};
 
   bool suc = readFileIntoArray(INPUT_FILE_PATH, &inputValues);
   if (!suc) {
@@ -88,88 +144,14 @@ int main(void) {
     return 1;
   }
 
-  int cubeCounter = 0;
+  printf("Length of input: %zu\n", inputValues.count);
+  printf("Capacity of input: %zu\n", inputValues.capacity);
+  // da_for_each(&inputValues, d) { printf("%d", *d); }
+  printf("\n");
 
-  for (size_t cubeSize = 2; (cubeSize - 1) < inputValues.count; cubeSize++) {
+  int instruction_count = shortestInstructionLength(inputValues);
 
-    for (size_t i = 0; (i + (cubeSize - 1)) < inputValues.count; i++) {
-      for (size_t j = 0; (j + (cubeSize - 1)) < inputValues.items[i].count;
-           j++) {
-        bool isAxisAlignedCube =
-            (inputValues.items[i].items[j] &&                  // top left
-             inputValues.items[i].items[j + (cubeSize - 1)] && // top right
-             inputValues.items[i + (cubeSize - 1)].items[j] && // bottom left
-             inputValues.items[i + (cubeSize - 1)]
-                 .items[j + (cubeSize - 1)]); // bottom right
-
-        if (isAxisAlignedCube) {
-          cubeCounter++;
-        }
-      }
-    }
-  }
-
-  //   #
-  //  a|
-  //    ----- #   <- top-right
-  //      b
-  //
-  //
-  //
-  // #
-  // ^
-  // |      #  <- bottom-right
-  // |
-  // bottom-left
-
-  // __asm__("int3");
-
-  // Checking for valid rotated cubes
-  for (size_t i = 0; i < inputValues.count; i++) {
-    for (size_t j = 0; j < inputValues.items[i].count; j++) {
-
-      if (!inputValues.items[i].items[j]) {
-        continue;
-      }
-
-      size_t max_a = (inputValues.count - i);
-      size_t max_b = inputValues.items[i].count - (j > i ? j : i);
-      if (max_a > j) {
-        max_a = j + 1;
-      }
-
-      for (size_t a = 1; a < max_a; a++) {
-        for (size_t b = 1; b < max_b; b++) {
-          // Logic here is to try and get out as early as possible
-          if (!inputValues.items[i + a].items[j + b]) {
-            // top-right
-            continue;
-          }
-          if ((j - a) < 0) {
-            continue;
-          }
-          if (!inputValues.items[i + b].items[j - a]) {
-            // bottom-left
-            continue;
-          }
-
-          if (i + (a + b) >= inputValues.count ||
-              j + (b - a) >= inputValues.items[i + (a + b)].count) {
-            continue;
-          }
-          if (!inputValues.items[i + (a + b)].items[j + (b - a)]) {
-            // bottom-right
-            continue;
-          }
-
-          cubeCounter++;
-        }
-      }
-    }
-  }
-
-  // Input is 141 x 141
-  printf("Analyze your map again. Allowing for rotated squares, how many "
-         "squares does the map contain?\n");
-  printf("\tNumber of cubes: %d\n", cubeCounter);
+  printf("What is the fewest number of instructions required to reprint the "
+         "single giant barcode?\n");
+  printf("\tTotal Instruction Count:%d\n", instruction_count);
 }
